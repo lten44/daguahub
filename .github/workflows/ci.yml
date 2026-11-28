@@ -36,9 +36,8 @@ jobs:
   test:
     name: 单元测试
     runs-on: ubuntu-latest
-    # 出片相关用例会真跑 ffmpeg 并需要中文字体；跑不起来时不让 CI 变红，
-    # 只作为参考信号。类型检查与构建才是硬门槛。
-    continue-on-error: true
+    # Linux 上唯一跑不了的是本地配音（Windows SAPI），那条用例已按平台跳过；
+    # 其余用例（含 ffmpeg 字幕/转场冒烟）在装好 ffmpeg 与 Noto CJK 后可全绿，因此设为硬门槛。
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
