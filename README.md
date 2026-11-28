@@ -37,7 +37,7 @@ DAGUA 工作台把「写剧本 → 分集 → 分镜 → 资产定妆 → 配音
 
 ### 用安装包（推荐给使用者）
 
-从 [Releases](https://github.com/lten44/daguahub/releases) 下 `DAGUA工作台-0.3.0-setup.exe`，装到任意盘。数据默认就在安装目录里（`library\`、`models\`、`data\`），也可以在向导里单独指一个大容量数据目录（写进 `data-root.txt`，升级沿用旧值）。装完双击桌面快捷方式，Hub 在 8765。
+从 [Releases](https://github.com/lten44/daguahub/releases) 下 `DAGUA-0.3.0-setup.exe`，装到任意盘。数据默认就在安装目录里（`library\`、`models\`、`data\`），也可以在向导里单独指一个大容量数据目录（写进 `data-root.txt`，升级沿用旧值）。装完双击桌面快捷方式，Hub 在 8765。
 
 ### 从源码跑（开发者）
 
