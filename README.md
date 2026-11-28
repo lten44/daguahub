@@ -86,7 +86,7 @@ daguahub/            主程序（apps/web、apps/server、apps/desktop、apps/sh
 resources/           模型资源清单与工作流包
 scripts/             开发与运维脚本（open-canvas、start-*、stop-*、打包、验收）
 installer/           Inno Setup 脚本（安装包产物不进 Git）
-docs/                架构、规划、发布与工程复盘
+docs/                架构、规划、UI 规范与设计说明
 library/             你的资产：generated 成片 / assets 资产库 / catalog 素材中心 / trash 回收站
 models/              模型权重（不进 Git）
 data/                状态与数据库（不进 Git）
