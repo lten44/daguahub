@@ -86,7 +86,8 @@ describe("director audio and final film", () => {
     const metadata = await runMediaTool("ffmpeg", ["-v", "error", "-i", file, "-vf", "signalstats,metadata=print:key=lavfi.signalstats.YAVG:file=-", "-frames:v", "1", "-f", "null", "-"], 30_000);
     expect(metadata).toContain("lavfi.signalstats.YAVG=235");
   });
-  it("extracts the exact last frame as a still image for first/last-frame chaining", async () => {
+  // 要在并行跑满 75 个 worker 时跑两条 ffmpeg，默认 5s 会偶发超时；给足余量。
+  it("extracts the exact last frame as a still image for first/last-frame chaining", { timeout: 60_000 }, async () => {
     const { assets } = await fixture(); const input = path.join(assets, "black-then-white.mp4");
     await runMediaTool("ffmpeg", ["-v", "error", "-nostdin", "-n", "-f", "lavfi", "-i", "color=c=black:s=160x96:r=24:d=2",
       "-f", "lavfi", "-i", "color=c=white:s=160x96:r=24:d=2", "-filter_complex", "[0:v][1:v]concat=n=2:v=1:a=0[out]", "-map", "[out]", "-c:v", "libx264", input], 30_000);

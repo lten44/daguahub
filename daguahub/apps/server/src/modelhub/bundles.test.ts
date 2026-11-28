@@ -12,6 +12,20 @@ function tmpModelsDir(): string {
 
 const neverFetch = (async () => new Response("")) as unknown as typeof fetch;
 
+// 入队的下载任务会在后台写 .part，删目录时可能撞上"刚新建的文件"。
+// Linux 上这表现为 ENOTEMPTY（Windows 的 rmdir 更宽松，本地测不出来），所以重试几次。
+async function cleanup(dir: string): Promise<void> {
+  for (let attempt = 0; attempt < 20; attempt += 1) {
+    try {
+      fs.rmSync(dir, { recursive: true, force: true });
+      return;
+    } catch {
+      await new Promise(resolve => setTimeout(resolve, 25));
+    }
+  }
+  fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 });
+}
+
 describe("装机档位与勾选安装", () => {
   it("四档各有一组，且只收 comfyui 运行时的模型", () => {
     expect(BUNDLES.map(bundle => bundle.tier)).toEqual(["cloud", "light", "standard", "high"]);
@@ -39,7 +53,7 @@ describe("装机档位与勾选安装", () => {
     expect(cloud.models).toEqual([]);
   });
 
-  it("已安装判定按「目标文件存在」，与下载队列同一路径算法", () => {
+  it("已安装判定按「目标文件存在」，与下载队列同一路径算法", async () => {
     const dir = tmpModelsDir();
     const target = modelTargetPath("hub-sdxl-vae", dir);
     fs.mkdirSync(path.dirname(target), { recursive: true });
@@ -47,10 +61,10 @@ describe("装机档位与勾选安装", () => {
     const ids = installedModelIds(dir);
     expect(ids.has("hub-sdxl-vae")).toBe(true);
     expect(ids.has("hub-sdxl-base")).toBe(false);
-    fs.rmSync(dir, { recursive: true, force: true });
+    await cleanup(dir);
   });
 
-  it("勾选安装：已装与重复的跳过，其余入队", () => {
+  it("勾选安装：已装与重复的跳过，其余入队", async () => {
     const dir = tmpModelsDir();
     const installed = modelTargetPath("hub-sdxl-vae", dir);
     fs.mkdirSync(path.dirname(installed), { recursive: true });
@@ -67,6 +81,7 @@ describe("装机档位与勾选安装", () => {
     const again = installModels(manager, ["hub-sdxl-base"], { modelsDir: dir });
     expect(again.items).toHaveLength(0);
     expect(again.skipped[0].reason).toBe("已在下载队列");
-    fs.rmSync(dir, { recursive: true, force: true });
+    for (const item of manager.list()) manager.cancel(item.id);
+    await cleanup(dir);
   });
 });
