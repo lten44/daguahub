@@ -129,7 +129,8 @@ describe("director audio and final film", () => {
     const overflow = await finish(media, media.prepare(run.id, [{ id: "fx", kind: "sfx", shot: 1, offset: 3.45, gain: 1, url: "/api/assets/sfx.wav" }]).id);
     expect(overflow.status).toBe("failed"); expect(overflow.error).toContain("超过"); expect(overflow.output).toBeUndefined();
   });
-  it("synthesizes two installed Chinese voices without shell interpolation and mixes dialogue with ducked music", async () => {
+  // 本地配音走 Windows SAPI，Linux/macOS 上必然失败（其余用例与平台无关），故按平台跳过。
+it.skipIf(process.platform !== "win32")("synthesizes two installed Chinese voices without shell interpolation and mixes dialogue with ducked music", async () => {
     const { media, director, run, assets } = await fixture();
     const installed = await listLocalVoices(assets);
     const female = installed.find(voice => voice.language === "zh-CN" && voice.gender === "Female");
