@@ -1,0 +1,727 @@
+/* Agent 助手面板。尺寸走 UI 规范的四组 token（--fs-* / --sp-* / --r-*），
+   颜色只用语义变量 —— 这张表跟着主题翻，没有恒深区域。 */
+
+.agent-shell {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: var(--sp-4);
+  block-size: calc(100dvh - 190px);
+  min-block-size: 380px;
+}
+
+.agent-embedded .agent-shell {
+  block-size: min(560px, 70dvh);
+}
+
+/* 分镜板侧栏里的 Agent。420px 宽塞不下「200px 左栏 + 对话」，改成上下排：
+   会话列表收到 168px 高、自己滚，剩下的高度全给对话。
+   高度也交给 .dg-board-agent 的 flex 撑满，不再按视口算。 */
+/* AgentPanel 的 embedded 外壳是 .agent-embedded > .agent-shell，中间这一层
+   默认 flex: 0 1 auto / min-height: auto，会把 flex 链掐断 —— 实测 shell 按
+   内容撑到 577px，比侧栏高 71px。 */
+.dg-board-agent .agent-embedded {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-block-size: 0;
+}
+
+.dg-board-agent .agent-shell {
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr);
+  block-size: auto;
+  min-block-size: 0;
+  align-content: start;
+  /* 侧栏高度由 .dg-board-split 定死，里面三块（会话 / 对话 / 输入）自己分配。 */
+  overflow: hidden;
+}
+
+.dg-board-agent .agent-main {
+  /* 侧栏高度是定值，多出一个「当前镜头」提示块就会把消息区顶出去 ——
+     实测提案卡下半截被提示块盖住，按钮点不到。让这个 flex 容器自己裁，
+     内部三块按各自 flex 分完，溢出部分交给 .agent-stream 滚动。 */
+  overflow: hidden;
+}
+
+.dg-board-agent .agent-side {
+  max-block-size: 168px;
+  padding: var(--sp-4);
+}
+
+.dg-board-agent .agent-sessions {
+  overflow-y: auto;
+}
+
+/* ── 左栏：项目 / 阶段 / 会话 ── */
+.agent-side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  min-block-size: 0;
+  padding: var(--sp-5);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--card-bg);
+}
+
+.agent-pickers {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.agent-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+
+.agent-field select {
+  inline-size: 100%;
+  /* 跟全站表单控件同一档：32 高 / 12px 字。原来是 28 + --fs-base(11px)，
+     在侧栏里看着比旁边的按钮小一号，字也偏细。 */
+  block-size: 32px;
+  padding-inline: var(--sp-4);
+  border: 1px solid var(--control-border);
+  border-radius: var(--r-md);
+  background: var(--app-bg);
+  color: var(--text);
+  font-size: var(--fs-md);
+}
+
+/* 一个阶段几套写法就排几个小胶囊；单选语义（radiogroup），键盘可走。 */
+.agent-skills-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+/* 「广场」入口：跟标签同排，做成文字链，别让它看着像第四个胶囊 */
+.agent-skill-plaza {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font-size: var(--fs-xs);
+  cursor: pointer;
+}
+
+.agent-skill-plaza:hover { text-decoration: underline; }
+
+.agent-skills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+.agent-skill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  min-block-size: var(--dg-target-size); /* 24px，触屏下限，不挤成条 */
+  padding-inline: var(--sp-4);
+  border: 1px solid var(--border);
+  border-radius: var(--r-full);
+  background: var(--soft-bg);
+  color: var(--muted);
+  font-size: var(--fs-base);
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.agent-skill:hover { color: var(--text); border-color: var(--control-border); }
+
+.agent-skill.is-active {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.agent-skill-pack {
+  font-style: normal;
+  font-size: var(--fs-xs);
+  padding-inline: var(--sp-1);
+  border-radius: var(--r-sm);
+  background: color-mix(in srgb, var(--accent-text) 16%, transparent);
+}
+
+/* 执行步骤：跟思考折叠同一路样式，但更「机器」，用小圆点/勾表示进度。 */
+.agent-steps {
+  margin-block-start: var(--sp-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--app-bg);
+  padding: var(--sp-2) var(--sp-4);
+}
+
+.agent-steps > summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: var(--fs-base);
+  list-style: none;
+}
+
+.agent-steps > summary::-webkit-details-marker { display: none; }
+
+.agent-steps ul {
+  list-style: none;
+  margin: var(--sp-2) 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+
+.agent-step {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--fs-base);
+  color: var(--muted);
+}
+
+.agent-step.is-done { color: var(--text); }
+
+.agent-step.is-failed { color: var(--dg-danger); }
+
+.agent-sessions-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-block-start: var(--sp-2);
+  border-block-start: 1px solid var(--border);
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+
+.agent-sessions {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  /* 列表吃掉左栏剩余高度、自己滚；底部的设置块因此永远贴底。
+     不加 flex 的话列表按内容撑高，设置块会被挤出栏外（曾经压到对话区上）。 */
+  flex: 1 1 auto;
+  overflow-y: auto;
+  list-style: none;
+  min-block-size: 0;
+}
+
+.agent-sessions li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  border-radius: var(--r-sm);
+}
+
+.agent-sessions li.is-active {
+  /* 选中态用底色 + 图标色，不靠加粗或改边框宽度把行撑动 */
+  background: var(--soft-bg);
+}
+
+.agent-session-btn {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--sp-2);
+  min-inline-size: 0;
+  padding: var(--sp-2) var(--sp-3);
+  border: 0;
+  background: none;
+  color: var(--text);
+  font-size: var(--fs-base);
+  text-align: start;
+  cursor: pointer;
+}
+
+.agent-session-btn:hover {
+  color: var(--text-strong);
+}
+
+.agent-sessions li.is-active .agent-session-btn {
+  color: var(--text-strong);
+}
+
+.agent-session-title {
+  overflow: hidden;
+  flex: 1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.agent-session-count {
+  flex: none;
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+
+.agent-session-del {
+  opacity: 0;
+}
+
+.agent-sessions li:hover .agent-session-del,
+.agent-sessions li.is-active .agent-session-del,
+.agent-session-del:focus-visible {
+  opacity: 1;
+}
+
+.agent-icon-btn {
+  display: inline-grid;
+  inline-size: 26px;
+  block-size: 26px;
+  place-items: center;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.agent-icon-btn:hover {
+  background: var(--hover-bg);
+  color: var(--text-strong);
+}
+
+.agent-empty {
+  padding: var(--sp-4) var(--sp-3);
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}
+
+/* ── 右栏：消息流 ── */
+.agent-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  min-block-size: 0;
+  padding: var(--sp-5);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--card-bg);
+}
+
+.agent-stream {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--sp-5);
+  overflow-y: auto;
+  min-block-size: 0;
+  padding-inline-end: var(--sp-2);
+}
+
+.agent-hint {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-3);
+  margin: auto;
+  max-inline-size: 420px;
+  color: var(--muted);
+  font-size: var(--fs-base);
+  text-align: center;
+}
+
+.agent-hint p {
+  margin: 0;
+  line-height: 1.6;
+}
+
+.agent-hint-note {
+  color: var(--faint);
+  font-size: var(--fs-sm);
+}
+
+/* 「更早的对话已折叠」那条。它是说明不是消息，所以不做成气泡：
+   虚线上下边、更小的字。放在消息流外面，钉在流顶部常驻 ——
+   长会话总是钉在底部的，放流里面会被滚走。 */
+.agent-folded {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: var(--sp-2);
+  padding-block: var(--sp-3);
+  border-block-end: 1px dashed var(--border);
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  line-height: 1.6;
+}
+
+.agent-folded svg {
+  flex: 0 0 auto;
+}
+
+.agent-msg {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  max-inline-size: 100%;
+}
+
+.agent-msg.is-user {
+  align-items: flex-end;
+}
+
+.agent-bubble {
+  padding: var(--sp-4) var(--sp-5);
+  border-radius: var(--r-lg);
+  background: var(--soft-bg);
+  color: var(--text);
+  font-size: var(--fs-base);
+  line-height: 1.7;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.agent-msg.is-user .agent-bubble {
+  max-inline-size: 76%;
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.agent-bubble-wait {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  color: var(--muted);
+}
+
+/* 正文已经流出来之后，下面挂一行阶段文案（正在写正文… / 整理提案…），
+   让长回答也有进度感；正文没出来时上面那个等待气泡已经承担了这个角色。 */
+.agent-status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-block-start: var(--sp-2);
+  color: var(--muted);
+  font-size: var(--fs-base);
+}
+
+.agent-spin {
+  animation: agent-spin 900ms linear infinite;
+}
+
+@keyframes agent-spin {
+  to { transform: rotate(1turn); }
+}
+
+/* 思考单独一块，默认收起 —— 它是过程不是结论，长期占地方会挤掉正文 */
+.agent-think {
+  border-inline-start: 2px solid var(--border);
+  padding-inline-start: var(--sp-4);
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  line-height: 1.6;
+}
+
+.agent-think summary {
+  color: var(--faint);
+  font-size: var(--fs-xs);
+  cursor: pointer;
+}
+
+.agent-think p {
+  margin: var(--sp-2) 0 0;
+  white-space: pre-wrap;
+}
+
+.agent-error {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--dg-danger);
+  border-radius: var(--r-md);
+  color: var(--dg-danger);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}
+
+.agent-error span {
+  color: var(--muted);
+}
+
+.agent-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--dg-warn);
+  border-radius: var(--r-md);
+  color: var(--dg-warn);
+  font-size: var(--fs-sm);
+}
+
+/* ── 提案卡 ── */
+.agent-proposals {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+
+.agent-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-5);
+  border: 1px solid var(--accent);
+  border-radius: var(--r-lg);
+  background: var(--elevated-bg);
+}
+
+.agent-card-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  font-size: var(--fs-base);
+}
+
+.agent-card-kind {
+  color: var(--text-strong);
+  font-weight: 600;
+}
+
+.agent-card-name {
+  color: var(--text);
+}
+
+.agent-card-tag {
+  margin-inline-start: auto;
+  padding: 1px var(--sp-3);
+  border-radius: var(--r-full);
+  background: var(--soft-bg);
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+
+.agent-card-prompt {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--fs-base);
+  line-height: 1.7;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.agent-card-shots {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.agent-card-shots li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--sp-3);
+  padding-inline-start: var(--sp-4);
+  border-inline-start: 2px solid var(--border);
+}
+
+.agent-card-shot-index {
+  flex: none;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+.agent-card-meta {
+  color: var(--faint);
+  font-size: var(--fs-xs);
+}
+
+/* 「原来是 / 改成」对比。原值是即将被覆盖掉的那段文字，用灰 + 删除线
+   表达「这条要没了」；新值是正常前景色。两边都可能很长（提示词动辄两三行），
+   各截三行——真正想逐字核对的人会去分镜表里看全文。 */
+.agent-card-diff {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.agent-card-before {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  line-height: 1.7;
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in oklab, var(--muted) 55%, transparent);
+}
+
+.agent-card-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  line-height: 1.6;
+}
+
+.agent-card-actions {
+  display: flex;
+  gap: var(--sp-3);
+}
+
+.agent-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  block-size: 28px;
+  padding-inline: var(--sp-4);
+  border: 1px solid var(--control-border);
+  border-radius: var(--r-sm);
+  background: var(--soft-bg);
+  color: var(--text);
+  font-size: var(--fs-base);
+  cursor: pointer;
+}
+
+.agent-btn:hover {
+  background: var(--hover-bg);
+  color: var(--text-strong);
+}
+
+.agent-btn.is-primary {
+  border-color: transparent;
+  background: var(--accent);
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+.agent-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ── 输入区 ── */
+/* 「应用到哪一镜」的说明。用 --accent 描边区分开，它不是一条消息，是作用范围。 */
+.agent-scope {
+  margin: 0;
+  padding: var(--sp-2) var(--sp-4);
+  border-inline-start: 2px solid var(--accent);
+  border-radius: var(--r-sm);
+  background: var(--soft-bg);
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+.agent-composer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.agent-input {
+  inline-size: 100%;
+  padding: var(--sp-4);
+  border: 1px solid var(--control-border);
+  border-radius: var(--r-md);
+  background: var(--app-bg);
+  color: var(--text);
+  font-family: inherit;
+  font-size: var(--fs-base);
+  line-height: 1.6;
+  resize: none;
+}
+
+.agent-input::placeholder {
+  color: var(--placeholder);
+}
+
+.agent-composer-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--sp-3);
+}
+
+/* 减少动效：转圈留在原地不动就没意义了，改成不动但仍在（0.5s 的脉冲会分散注意） */
+@media (prefers-reduced-motion: reduce) {
+  .agent-spin { animation: none; }
+}
+
+/* ── 左栏底部：Agent 设置（本机偏好，不写项目数据） ── */
+/* 三行一组，整块顶到栏底；行内左侧文字、右侧控件，扫读时不会错行。 */
+.agent-settings {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: var(--sp-3);
+  margin-top: auto;
+  padding-top: var(--sp-4);
+  border-top: 1px solid var(--border);
+}
+
+.agent-setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  color: var(--muted);
+  font-size: var(--fs-base);
+  cursor: pointer;
+}
+
+.agent-setting-row select {
+  inline-size: 92px;
+  /* 跟全站表单控件同一档：32 高 / 12px 字，与上方技能下拉一致。 */
+  block-size: 32px;
+  padding-inline: var(--sp-3);
+  border: 1px solid var(--control-border);
+  border-radius: var(--r-md);
+  background: var(--app-bg);
+  color: var(--text);
+  font-size: var(--fs-md);
+}
+
+.agent-setting {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  color: var(--muted);
+  font-size: var(--fs-base);
+  cursor: pointer;
+}
+
+.agent-setting input {
+  inline-size: 14px;
+  block-size: 14px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+/* 阶段正文是多行文字，得按 pre-wrap 显示，否则整段挤成一行 */
+.agent-card-prompt.is-block {
+  white-space: pre-wrap;
+  max-block-size: 320px;
+  overflow-y: auto;
+}
+
+/* 镜头细节：一行一个字段，左侧窄标签、右侧正文 */
+.agent-card-fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.agent-card-fields > li {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  gap: var(--sp-3);
+  align-items: baseline;
+}
+
+.agent-card-field-label {
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}

@@ -1,0 +1,656 @@
+{
+  "schemaVersion": 2,
+  "name": "Daguahub",
+  "generatedFrom": "apps/server/src/modelCatalog.ts（由仓库根 node 脚本经 /api/resources 生成，勿手改）",
+  "basePackage": {
+    "includes": [
+      "apps",
+      "packages",
+      "runtime",
+      "ComfyUI_windows_portable",
+      "start-daguahub-app.ps1",
+      "open-canvas.ps1"
+    ],
+    "excludes": [
+      "models/ComfyUI",
+      "ComfyUI_windows_portable/ComfyUI/models"
+    ],
+    "note": "基础包不包含大模型；首次启动由资源中心检查并提示补齐。"
+  },
+  "modelGroups": [
+    {
+      "id": "h3-core",
+      "name": "MiniMax H3 核心",
+      "description": "H3 视频与 H3 图像的主模型、文本编码器与 VAE。缺任意一项，H3 工作流都不会加载。",
+      "core": true,
+      "files": [
+        {
+          "id": "h3-fl2v-model",
+          "path": "models/ComfyUI/diffusion_models/minimax_h3_fl2va_pruned_w4a8_mixed.safetensors",
+          "size": 12540858008,
+          "license": "MiniMax H3 Community License",
+          "source": "Comfy-Org/MiniMax-H3",
+          "requiredFor": [
+            "h3-video",
+            "h3-pika"
+          ],
+          "downloads": [
+            {
+              "label": "HuggingFace",
+              "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/tree/main/diffusion_models"
+            },
+            {
+              "label": "魔塔 ModelScope",
+              "url": "https://www.modelscope.cn/models/Comfy-Org/minimax-H3/files",
+              "note": "国内直连"
+            }
+          ]
+        },
+        {
+          "id": "h3-ref2v-model",
+          "path": "models/ComfyUI/diffusion_models/minimax_h3_ref2va_pruned_w4a8_mixed.safetensors",
+          "size": 11770657048,
+          "license": "MiniMax H3 Community License",
+          "source": "Comfy-Org/MiniMax-H3",
+          "requiredFor": [
+            "h3-reference",
+            "h3-pika-ref"
+          ],
+          "downloads": [
+            {
+              "label": "HuggingFace",
+              "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/tree/main/diffusion_models"
+            },
+            {
+              "label": "魔塔 ModelScope",
+              "url": "https://www.modelscope.cn/models/Comfy-Org/minimax-H3/files",
+              "note": "国内直连"
+            }
+          ]
+        },
+        {
+          "id": "h3-image-model",
+          "path": "models/ComfyUI/diffusion_models/minimax_h3_image_pruned_w4a8.safetensors",
+          "size": 12549794530,
+          "license": "MiniMax H3 Community License",
+          "source": "Comfy-Org/MiniMax-H3",
+          "requiredFor": [
+            "minimax-h3-image"
+          ],
+          "downloads": [
+            {
+              "label": "HuggingFace",
+              "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/tree/main/diffusion_models"
+            },
+            {
+              "label": "魔塔 ModelScope",
+              "url": "https://www.modelscope.cn/models/Comfy-Org/minimax-H3/files",
+              "note": "国内直连"
+            }
+          ]
+        },
+        {
+          "id": "h3-text-encoder",
+          "path": "models/ComfyUI/text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+          "size": 15687142551,
+          "license": "Qwen3-VL / MiniMax H3 License",
+          "source": "Comfy-Org/MiniMax-H3",
+          "requiredFor": [
+            "h3-video",
+            "h3-reference",
+            "h3-pika",
+            "h3-pika-ref",
+            "minimax-h3-image"
+          ],
+          "downloads": [
+            {
+              "label": "HuggingFace",
+              "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/tree/main/text_encoders"
+            },
+            {
+              "label": "魔塔 ModelScope",
+              "url": "https://www.modelscope.cn/models/Comfy-Org/minimax-H3/files",
+              "note": "国内直连"
+            }
+          ]
+        },
+        {
+          "id": "h3-video-vae",
+          "path": "models/ComfyUI/vae/minimax_h3_video_vae_int8_convrot.safetensors",
+          "size": 3171670912,
+          "license": "MiniMax H3 Community License",
+          "source": "Comfy-Org/MiniMax-H3",
+          "requiredFor": [
+            "h3-video",
+            "h3-reference",
+            "h3-pika",
+            "h3-pika-ref"
+          ],
+          "downloads": [
+            {
+              "label": "HuggingFace",
+              "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/tree/main/vae"
+            },
+            {
+              "label": "魔塔 ModelScope",
+              "url": "https://www.modelscope.cn/models/Comfy-Org/minimax-H3/files",
+              "note": "国内直连"
+            }
+          ]
+        },
+        {
+          "id": "h3-audio-vae",
+          "path": "models/ComfyUI/vae/minimax_h3_audio_vae_fp32.safetensors",
+          "size": 605254808,
+          "license": "MiniMax H3 Community License",
+          "source": "Comfy-Org/MiniMax-H3",
+          "requiredFor": [
+            "h3-video",
+            "h3-reference",
+            "h3-pika",
+            "h3-pika-ref"
+          ],
+          "downloads": [
+            {
+              "label": "HuggingFace",
+              "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/tree/main/vae"
+            },
+            {
+              "label": "魔塔 ModelScope",
+              "url": "https://www.modelscope.cn/models/Comfy-Org/minimax-H3/files",
+              "note": "国内直连"
+            }
+          ]
+        },
+        {
+          "id": "h3-image-vae",
+          "path": "models/ComfyUI/vae/minimax_h3_image_vae_fp16.safetensors",
+          "size": 1168505312,
+          "license": "MiniMax H3 Community License",
+          "source": "Comfy-Org/MiniMax-H3",
+          "requiredFor": [
+            "minimax-h3-image"
+          ],
+          "downloads": [
+            {
+              "label": "HuggingFace",
+              "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/tree/main/vae"
+            },
+            {
+              "label": "魔塔 ModelScope",
+              "url": "https://www.modelscope.cn/models/Comfy-Org/minimax-H3/files",
+              "note": "国内直连"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "h3-lora",
+      "name": "H3 加速与风格 LoRA",
+      "description": "Turbo 少步 LoRA 与 Pika Flex LoRA。装上后 4–8 步就能出片，不装只能走完整步数。",
+      "core": false,
+      "files": [
+        {
+          "id": "pika-fl2v-lora",
+          "path": "models/ComfyUI/loras/H3/pika_h3_flex_fl2va_comfy_bf16.safetensors",
+          "size": 1956172176,
+          "license": "MiniMax H3 Community License",
+          "source": "Pika-Labs/Pika-H3-Flex",
+          "requiredFor": [
+            "h3-pika"
+          ],
+          "downloads": [
+            {
+              "label": "HuggingFace",
+              "url": "https://huggingface.co/Pika-Labs/Pika-H3-Flex/tree/main/comfy/loras"
+            },
+            {
+              "label": "镜像加速",
+              "url": "https://hf-mirror.com/Pika-Labs/Pika-H3-Flex/tree/main/comfy/loras"
+            },
+            {
+              "label": "魔塔 ModelScope",
+              "url": "https://www.modelscope.cn/models?name=Pika-H3-Flex"
+            }
+          ],
+          "installUrl": "https://hf-mirror.com/Pika-Labs/Pika-H3-Flex/resolve/main/comfy/loras/pika_h3_flex_fl2va_comfy_bf16.safetensors"
+        },
+        {
+          "id": "pika-ref2v-lora",
+          "path": "models/ComfyUI/loras/H3/pika_h3_flex_ref2va_comfy_bf16.safetensors",
+          "size": 1956172176,
+          "license": "MiniMax H3 Community License",
+          "source": "Pika-Labs/Pika-H3-Flex",
+          "requiredFor": [
+            "h3-pika-ref"
+          ],
+          "downloads": [
+            {
+              "label": "HuggingFace",
+              "url": "https://huggingface.co/Pika-Labs/Pika-H3-Flex/tree/main/comfy/loras"
+            },
+            {
+              "label": "镜像加速",
+              "url": "https://hf-mirror.com/Pika-Labs/Pika-H3-Flex/tree/main/comfy/loras"
+            },
+            {
+              "label": "魔塔 ModelScope",
+              "url": "https://www.modelscope.cn/models?name=Pika-H3-Flex"
+            }
+          ],
+          "installUrl": "https://hf-mirror.com/Pika-Labs/Pika-H3-Flex/resolve/main/comfy/loras/pika_h3_flex_ref2va_comfy_bf16.safetensors"
+        },
+        {
+          "id": "h3-turbo-fl2v-4step",
+          "path": "models/ComfyUI/loras/H3/minimax_h3_fl2v_turbo_4step_v1.3_768p_comfyui_bf16.safetensors",
+          "size": 1956193000,
+          "license": "MiniMax H3 Community License",
+          "source": "Comfy-Org/MiniMax-H3",
+          "requiredFor": [
+            "h3-video"
+          ],
+          "downloads": [
+            {
+              "label": "HuggingFace",
+              "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/tree/main/loras"
+            },
+            {
+              "label": "魔塔 ModelScope",
+              "url": "https://www.modelscope.cn/models/Comfy-Org/minimax-H3/files",
+              "note": "国内直连"
+            }
+          ]
+        },
+        {
+          "id": "h3-turbo-fl2v-8step",
+          "path": "models/ComfyUI/loras/H3/minimax_h3_fl2v_turbo_8step_v1.1_768p_comfyui_bf16.safetensors",
+          "size": 1956193000,
+          "license": "MiniMax H3 Community License",
+          "source": "Comfy-Org/MiniMax-H3",
+          "requiredFor": [
+            "h3-video"
+          ],
+          "downloads": [
+            {
+              "label": "HuggingFace",
+              "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/tree/main/loras"
+            },
+            {
+              "label": "魔塔 ModelScope",
+              "url": "https://www.modelscope.cn/models/Comfy-Org/minimax-H3/files",
+              "note": "国内直连"
+            }
+          ]
+        },
+        {
+          "id": "h3-turbo-ref2v-4step",
+          "path": "models/ComfyUI/loras/H3/minimax_h3_ref2v_turbo_4step_v1.0_768p_comfyui_bf16.safetensors",
+          "size": 1956193000,
+          "license": "MiniMax H3 Community License",
+          "source": "Comfy-Org/MiniMax-H3",
+          "requiredFor": [
+            "h3-reference"
+          ],
+          "downloads": [
+            {
+              "label": "HuggingFace",
+              "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/tree/main/loras"
+            },
+            {
+              "label": "魔塔 ModelScope",
+              "url": "https://www.modelscope.cn/models/Comfy-Org/minimax-H3/files",
+              "note": "国内直连"
+            }
+          ]
+        },
+        {
+          "id": "h3-turbo-ref2v-8step",
+          "path": "models/ComfyUI/loras/H3/minimax_h3_ref2v_turbo_8step_v1.1_768p_comfyui_bf16.safetensors",
+          "size": 1956193000,
+          "license": "MiniMax H3 Community License",
+          "source": "Comfy-Org/MiniMax-H3",
+          "requiredFor": [
+            "h3-reference"
+          ],
+          "downloads": [
+            {
+              "label": "HuggingFace",
+              "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/tree/main/loras"
+            },
+            {
+              "label": "魔塔 ModelScope",
+              "url": "https://www.modelscope.cn/models/Comfy-Org/minimax-H3/files",
+              "note": "国内直连"
+            }
+          ]
+        },
+        {
+          "id": "pika-workflow-pack",
+          "path": "resources/workflows/pika-h3/minimax_h3_fl2va_int8_convrot_6step_pika_api.json",
+          "size": 0,
+          "license": "见 resources/workflows/pika-h3/README.md",
+          "source": "ZhuYichuan/infinite-canvas",
+          "requiredFor": [
+            "h3-pika",
+            "h3-pika-ref"
+          ],
+          "downloads": [
+            {
+              "label": "上游仓库",
+              "url": "https://github.com/ZhuYichuan/infinite-canvas"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "moss",
+      "name": "MOSS 图片",
+      "description": "MOSS-Image SFT / Turbo 主模型与文本编码器，负责文生图与图片编辑。",
+      "core": false,
+      "files": [
+        {
+          "id": "moss-sft-int8",
+          "path": "models/ComfyUI/diffusion_models/moss_image_sft_int8_convrot.safetensors",
+          "size": 5413698958,
+          "license": "Apache-2.0",
+          "source": "OpenMOSS/MOSS-Image",
+          "requiredFor": [
+            "moss-image"
+          ],
+          "downloads": [
+            {
+              "label": "HuggingFace",
+              "url": "https://huggingface.co/models?search=MOSS-Image"
+            },
+            {
+              "label": "魔塔 ModelScope",
+              "url": "https://www.modelscope.cn/models?name=MOSS-Image"
+            },
+            {
+              "label": "项目主页",
+              "url": "https://github.com/OpenMOSS/MOSS-Image"
+            }
+          ],
+          "note": "显存 12 GB 以下优先用 int8；bf16 版本约 9.5 GB。"
+        },
+        {
+          "id": "moss-sft-bf16",
+          "path": "models/ComfyUI/diffusion_models/moss_image_sft_bf16.safetensors",
+          "size": 10164655808,
+          "license": "Apache-2.0",
+          "source": "OpenMOSS/MOSS-Image",
+          "requiredFor": [
+            "moss-image"
+          ],
+          "downloads": [
+            {
+              "label": "HuggingFace",
+              "url": "https://huggingface.co/models?search=MOSS-Image"
+            },
+            {
+              "label": "魔塔 ModelScope",
+              "url": "https://www.modelscope.cn/models?name=MOSS-Image"
+            }
+          ]
+        },
+        {
+          "id": "moss-turbo-int8",
+          "path": "models/ComfyUI/diffusion_models/moss_image_sft_turbo_int8_convrot.safetensors",
+          "size": 5413707240,
+          "license": "Apache-2.0",
+          "source": "congruency/MOSS-Image-Turbo-MFD",
+          "requiredFor": [
+            "moss-image"
+          ],
+          "downloads": [
+            {
+              "label": "HuggingFace",
+              "url": "https://huggingface.co/congruency/MOSS-Image-Turbo-MFD"
+            },
+            {
+              "label": "魔塔 ModelScope",
+              "url": "https://www.modelscope.cn/models?name=MOSS-Image-Turbo"
+            }
+          ],
+          "note": "社区融合 Turbo，4–8 步出图。"
+        },
+        {
+          "id": "moss-text-encoder",
+          "path": "models/ComfyUI/text_encoders/qwen3.5_9b_int8_convrot.safetensors",
+          "size": 9748121532,
+          "license": "Apache-2.0",
+          "source": "Qwen/Qwen3.5-9B",
+          "requiredFor": [
+            "moss-image"
+          ],
+          "downloads": [
+            {
+              "label": "HuggingFace",
+              "url": "https://huggingface.co/models?search=Qwen3.5-9B"
+            },
+            {
+              "label": "魔塔 ModelScope",
+              "url": "https://www.modelscope.cn/models?name=Qwen3.5-9B"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "qwen",
+      "name": "Qwen-Image 2.1 图片",
+      "description": "Qwen-Image 2.1 主模型、VAE 与 Qwen3-VL 文本编码器。",
+      "core": false,
+      "files": [
+        {
+          "id": "qwen-image-int8",
+          "path": "models/ComfyUI/diffusion_models/qwen_image_2.1_int8_convrot.safetensors",
+          "size": 7256783064,
+          "license": "Apache-2.0",
+          "source": "Qwen/Qwen-Image",
+          "requiredFor": [
+            "qwen-image"
+          ],
+          "downloads": [
+            {
+              "label": "HuggingFace",
+              "url": "https://huggingface.co/models?search=Qwen-Image-2.1"
+            },
+            {
+              "label": "魔塔 ModelScope",
+              "url": "https://www.modelscope.cn/models?name=Qwen-Image-2.1"
+            }
+          ],
+          "note": "bf16 版本约 13.25 GB，画质略高、显存占用翻倍。"
+        },
+        {
+          "id": "qwen-image-bf16",
+          "path": "models/ComfyUI/diffusion_models/qwen_image_2.1_bf16.safetensors",
+          "size": 14230280616,
+          "license": "Apache-2.0",
+          "source": "Qwen/Qwen-Image",
+          "requiredFor": [
+            "qwen-image"
+          ],
+          "downloads": [
+            {
+              "label": "HuggingFace",
+              "url": "https://huggingface.co/models?search=Qwen-Image-2.1"
+            },
+            {
+              "label": "魔塔 ModelScope",
+              "url": "https://www.modelscope.cn/models?name=Qwen-Image-2.1"
+            }
+          ]
+        },
+        {
+          "id": "qwen-image-vae",
+          "path": "models/ComfyUI/vae/qwen_image_2.1_vae_bf16.safetensors",
+          "size": 675509688,
+          "license": "Apache-2.0",
+          "source": "Qwen/Qwen-Image",
+          "requiredFor": [
+            "qwen-image"
+          ],
+          "downloads": [
+            {
+              "label": "HuggingFace",
+              "url": "https://huggingface.co/models?search=Qwen-Image-2.1"
+            },
+            {
+              "label": "魔塔 ModelScope",
+              "url": "https://www.modelscope.cn/models?name=Qwen-Image-2.1"
+            }
+          ]
+        },
+        {
+          "id": "qwen-text-encoder",
+          "path": "models/ComfyUI/text_encoders/Qwen/qwen3vl_8b_fp8_scaled.safetensors",
+          "size": 10588637512,
+          "license": "Apache-2.0",
+          "source": "Comfy-Org/Qwen-Image_ComfyUI",
+          "requiredFor": [
+            "qwen-image"
+          ],
+          "downloads": [
+            {
+              "label": "HuggingFace",
+              "url": "https://huggingface.co/models?search=qwen3vl_8b_fp8_scaled"
+            },
+            {
+              "label": "魔塔 ModelScope",
+              "url": "https://www.modelscope.cn/models?name=Qwen3-VL"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "audio",
+      "name": "音乐与音频",
+      "description": "YuE2 音乐生成模型；配音另用本机 Breeze-TTS 服务，不占模型目录。",
+      "core": false,
+      "files": [
+        {
+          "id": "yue2-model",
+          "path": "models/ComfyUI/checkpoints/yue2_3b_int8_convrot.safetensors",
+          "size": 3960938800,
+          "license": "Apache-2.0",
+          "source": "t8star/YuE2-Comfy",
+          "requiredFor": [
+            "yue-music"
+          ],
+          "downloads": [
+            {
+              "label": "HuggingFace",
+              "url": "https://huggingface.co/t8star/YuE2-Comfy"
+            },
+            {
+              "label": "魔塔 ModelScope",
+              "url": "https://www.modelscope.cn/models?name=YuE2"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "enhance",
+      "name": "画质增强（可选）",
+      "description": "RelayVSR 2 倍超分。只在成片导出后按需使用，不影响主流程。",
+      "core": false,
+      "files": [
+        {
+          "id": "relayvsr-model",
+          "path": "models/ComfyUI/diffusion_models/relayvsr_x2_lightx2v_int8_convrot.safetensors",
+          "size": 5163295248,
+          "license": "见上游仓库",
+          "source": "RelayVSR",
+          "requiredFor": [
+            "relayvsr-x2"
+          ],
+          "downloads": [
+            {
+              "label": "HuggingFace",
+              "url": "https://huggingface.co/models?search=RelayVSR"
+            },
+            {
+              "label": "魔塔 ModelScope",
+              "url": "https://www.modelscope.cn/models?name=RelayVSR"
+            }
+          ],
+          "note": "只在成片导出后按需使用，不影响主流程。"
+        },
+        {
+          "id": "relayvsr-vae",
+          "path": "models/ComfyUI/vae/relayvsr_flash_vae_x2_fp32.safetensors",
+          "size": 127759464,
+          "license": "见上游仓库",
+          "source": "RelayVSR",
+          "requiredFor": [
+            "relayvsr-x2"
+          ],
+          "downloads": [
+            {
+              "label": "HuggingFace",
+              "url": "https://huggingface.co/models?search=RelayVSR"
+            },
+            {
+              "label": "魔塔 ModelScope",
+              "url": "https://www.modelscope.cn/models?name=RelayVSR"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "optional-full-h3",
+      "name": "H3 完整 INT8（可选）",
+      "description": "画质兜底。单份约 31.7 GiB，pruned 版本够用时不必下载。",
+      "core": false,
+      "files": [
+        {
+          "id": "h3-fl2v-full-int8",
+          "path": "models/ComfyUI/diffusion_models/minimax_h3_fl2va_int8_convrot.safetensors",
+          "size": 34038892334,
+          "license": "MiniMax H3 Community License",
+          "source": "Comfy-Org/MiniMax-H3",
+          "requiredFor": [],
+          "downloads": [
+            {
+              "label": "HuggingFace",
+              "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/tree/main/diffusion_models"
+            },
+            {
+              "label": "魔塔 ModelScope",
+              "url": "https://www.modelscope.cn/models/Comfy-Org/minimax-H3/files",
+              "note": "国内直连"
+            }
+          ],
+          "note": "pruned 版够用时不必下载；单份约 31.7 GiB。"
+        },
+        {
+          "id": "h3-ref2v-full-int8",
+          "path": "models/ComfyUI/diffusion_models/minimax_h3_ref2va_int8_convrot.safetensors",
+          "size": 34038894550,
+          "license": "MiniMax H3 Community License",
+          "source": "Comfy-Org/MiniMax-H3",
+          "requiredFor": [],
+          "downloads": [
+            {
+              "label": "HuggingFace",
+              "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/tree/main/diffusion_models"
+            },
+            {
+              "label": "魔塔 ModelScope",
+              "url": "https://www.modelscope.cn/models/Comfy-Org/minimax-H3/files",
+              "note": "国内直连"
+            }
+          ],
+          "note": "pruned 版够用时不必下载；单份约 31.7 GiB。"
+        }
+      ]
+    }
+  ]
+}

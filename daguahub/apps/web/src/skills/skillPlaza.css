@@ -1,0 +1,266 @@
+/* 技能广场：左侧分组导航 + 右侧详情/包管理。全部取 :root token，不写死颜色与尺寸。 */
+.skill-plaza {
+  display: grid;
+  grid-template-columns: 264px minmax(0, 1fr);
+  gap: var(--sp-6);
+  align-items: start;
+  container-type: inline-size;
+}
+
+.skill-plaza-side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  min-width: 0;
+}
+
+.skill-plaza-search {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding-inline: var(--sp-5);
+  block-size: 32px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--elevated-bg);
+  color: var(--muted);
+}
+
+.skill-plaza-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: var(--fs-md);
+}
+
+.skill-plaza-search input:focus-visible {
+  outline: none;
+}
+
+/* 输入框自身透明无边框，环画在容器上；鼠标点进来不亮环，只要键盘焦点。 */
+.skill-plaza-search:has(input:focus-visible) {
+  border-color: var(--accent);
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.skill-plaza-groups {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  max-block-size: min(58vh, 560px);
+  overflow: auto;
+  padding-inline-end: var(--sp-2);
+}
+
+.skill-plaza-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.skill-plaza-group-title {
+  font-size: var(--fs-base);
+  color: var(--muted);
+  padding-inline-start: var(--sp-2);
+}
+
+.skill-plaza-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  inline-size: 100%;
+  min-block-size: 30px;
+  padding: var(--sp-2) var(--sp-4);
+  border: 1px solid transparent;
+  border-radius: var(--r-md);
+  background: transparent;
+  color: var(--text);
+  font-size: var(--fs-md);
+  text-align: start;
+  cursor: pointer;
+}
+
+.skill-plaza-item:hover {
+  background: var(--soft-bg);
+  border-color: var(--border);
+}
+
+.skill-plaza-item.is-active {
+  background: var(--soft-bg);
+  border-color: var(--control-border);
+  color: var(--text-strong);
+}
+
+.skill-plaza-item-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.skill-plaza-badges {
+  display: inline-flex;
+  gap: var(--sp-2);
+  flex: 0 0 auto;
+}
+
+.skill-plaza-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 var(--sp-3);
+  block-size: 18px;
+  border-radius: var(--r-full);
+  background: var(--soft-bg);
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  font-style: normal;
+  white-space: nowrap;
+}
+
+.skill-plaza-badge.is-default {
+  color: var(--accent);
+}
+
+.skill-plaza-badge.is-pack {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  color: var(--accent-text);
+}
+
+.skill-plaza-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-6);
+  min-width: 0;
+}
+
+.skill-plaza-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  padding: var(--sp-6);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--elevated-bg);
+}
+
+.skill-plaza-detail-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-5);
+}
+
+.skill-plaza-detail-head h2 {
+  margin: 0;
+  font-size: var(--fs-xl);
+  color: var(--text-strong);
+  font-weight: 600;
+}
+
+.skill-plaza-detail-head p {
+  margin: var(--sp-2) 0 0;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  font-size: var(--fs-md);
+  color: var(--muted);
+  flex-wrap: wrap;
+}
+
+.skill-plaza-detail-head code {
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+  font-size: var(--fs-base);
+  color: var(--text);
+}
+
+.skill-plaza-len {
+  flex: 0 0 auto;
+  font-size: var(--fs-base);
+  color: var(--faint);
+}
+
+.skill-plaza-prompt {
+  margin: 0;
+  padding: var(--sp-5);
+  max-block-size: min(52vh, 520px);
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  /* 底色/字色由 styles.css 的 `.workspace-page pre` 强制成深底浅字（代码块恒深），
+     这里只管尺寸与滚动，别再声明 background/color 去和 !important 抢。 */
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+  font-size: var(--fs-md);
+  line-height: 1.65;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.skill-plaza-pack-actions {
+  display: flex;
+  gap: var(--sp-3);
+  flex: 0 0 auto;
+}
+
+.skill-plaza-packs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.skill-plaza-packs li {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-block-size: 32px;
+  padding-inline: var(--sp-3);
+  border-radius: var(--r-md);
+  color: var(--muted);
+}
+
+.skill-plaza-packs li:hover {
+  background: var(--soft-bg);
+}
+
+.skill-plaza-pack-name {
+  color: var(--text);
+  font-size: var(--fs-md);
+}
+
+.skill-plaza-pack-count {
+  font-size: var(--fs-base);
+  color: var(--faint);
+}
+
+.skill-plaza-pack-del {
+  margin-inline-start: auto;
+}
+
+.skill-plaza-hint {
+  margin: 0;
+  font-size: var(--fs-md);
+  color: var(--muted);
+}
+
+.skill-plaza-ok,
+.skill-plaza-error {
+  margin: 0;
+  font-size: var(--fs-md);
+}
+
+.skill-plaza-ok { color: var(--accent); }
+.skill-plaza-error { color: var(--dg-danger); }
+
+@container (max-width: 720px) {
+  .skill-plaza {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .skill-plaza-groups {
+    max-block-size: 260px;
+  }
+}

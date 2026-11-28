@@ -1,0 +1,7 @@
+/* 样式表按域拆分（阶段77 第4步）：@import 顺序 = 原 styles.css 的行序，
+   层叠与特异性依赖这个顺序，调整区块位置前先想清楚谁覆盖谁。 */
+@import "./foundation.css";
+@import "./composer.css";
+@import "./overlays.css";
+@import "./asset-manager.css";
+@import "./dark-tokens.css";

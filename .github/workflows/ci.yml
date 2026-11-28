@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build:
+    name: 安装 · 类型检查 · 构建
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+      - uses: actions/setup-node@v4
+        with:
+          # 服务端用 node:sqlite，必须 Node 22+
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: daguahub/pnpm-lock.yaml
+      - name: 安装依赖
+        working-directory: daguahub
+        run: pnpm install --frozen-lockfile
+      - name: 类型检查
+        working-directory: daguahub
+        run: pnpm -r typecheck
+      - name: 构建
+        working-directory: daguahub
+        run: pnpm -r build
+
+  test:
+    name: 单元测试
+    runs-on: ubuntu-latest
+    # 出片相关用例会真跑 ffmpeg 并需要中文字体；跑不起来时不让 CI 变红，
+    # 只作为参考信号。类型检查与构建才是硬门槛。
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: daguahub/pnpm-lock.yaml
+      - name: 准备 ffmpeg 与中文字体
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-noto-cjk
+      - name: 安装依赖
+        working-directory: daguahub
+        run: pnpm install --frozen-lockfile
+      - name: 跑测试
+        working-directory: daguahub
+        env:
+          DAGUAHUB_FONT: /usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc
+        run: npx vitest run

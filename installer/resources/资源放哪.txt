@@ -1,0 +1,51 @@
+DAGUA 工作台 · 装完之后，东西放哪
+=====================================
+
+安装只装程序本体。默认情况下，模型、成片、素材、数据库就放在安装文件夹里
+（models\、library\、data\ 都在安装目录下，装哪个盘数据就在哪个盘）。
+安装时单独选了数据目录的，就都在那个目录里。
+装完可以随时改：编辑安装目录下的 data-root.txt，只写一行绝对路径即可。
+
+  <数据目录>\
+    models\ComfyUI\      模型权重（约 310 GB）
+    library\generated\   ComfyUI 生成的成片
+    library\assets\      资产库（上传与收藏）
+    library\catalog\     素材中心下载的素材（约 36 GB）
+    library\trash\       回收站
+    library\exports\     导出成品
+    data\               画布数据库、任务状态
+
+
+一、模型放哪（约 310 GB）
+  把模型按 MODELS.md 的目录层级放进  <数据目录>\models\ComfyUI\
+  例如：
+    models\ComfyUI\diffusion_models\minimax_h3_fl2va_pruned_w4a8_mixed.safetensors
+    models\ComfyUI\text_encoders\qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors
+    models\ComfyUI\vae\...
+
+  不知道缺哪个：打开工作台 → 左导航「资源中心」。
+  那页会把每个文件的相对路径、大小、HuggingFace / 魔搭下载链接逐条列出来，
+  已就位的打「已就位」，缺的标红——照着路径放就行，不用记。
+  仓库根目录的 MODELS.md 是同一份清单的文档版。
+
+  换盘或换机器：把整个 models 目录搬走，再把 data-root.txt 指到新根目录。
+
+
+二、素材中心那 36 GB 放哪
+  在  <数据目录>\library\catalog\
+  这批是「素材中心」里下载/缓存的图片视频，由工作台自己写入，不用手动放。
+  换机器要带走的话，连同 library 一起复制即可，目录名必须是 catalog。
+
+
+三、成片在哪
+  <数据目录>\library\generated\
+  任务成功时服务端会把 ComfyUI 的输出拷到这里（并删掉 ComfyUI 自己 output 里的副本），
+  所以就算手动双击 run_nvidia_gpu.bat 跑图，成片也会出现在「资产库」里。
+  注意：ComfyUI 自带的 run_nvidia_gpu.bat 已带 --output-directory 指向这里；
+  如果你自己另配了 output 路径，成片仍然会被归档，不用担心丢片。
+
+
+四、怎么确认路径对不对
+  工作台 → 设置 → 「资产与存储」，五行路径分别是生成结果 / 资产库 / 素材中心 /
+  回收站 / 画布数据库，能直接看到当前生效的绝对路径。
+  资源中心页顶部还有一行「模型根目录」。

@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 安装与模型下载说明
+    url: https://github.com/lten44/daguahub#readme
+    about: 先看 README 的「装与启动」「模型从哪来」两节

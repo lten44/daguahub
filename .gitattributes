@@ -1,0 +1,13 @@
+# 本项目 EOL 混用且有约定（界面入口文件 CRLF，其余 LF）。
+# 让 Git 不做自动换行转换，checkout 出来的字节与仓库完全一致。
+* -text
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.gif binary
+*.mp4 binary
+*.ico binary
+*.woff binary
+*.woff2 binary

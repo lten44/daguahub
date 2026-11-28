@@ -1,0 +1,16 @@
+{
+  "name": "@daguahub/desktop",
+  "version": "0.3.0",
+  "private": true,
+  "description": "DAGUA 工作台桌面外壳：Hub 生命周期、托盘、窗口记忆、健康检查、日志",
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron . --no-sandbox",
+    "dev": "electron . --dev --no-sandbox",
+    "open:devtools": "electron . --devtools --no-sandbox"
+  },
+  "devDependencies": {
+    "electron": "33.0.0",
+    "rcedit": "^5.0.2"
+  }
+}
