@@ -1,15 +1,17 @@
 import type { FastifyInstance } from "fastify";
 import type { DatabaseSync } from "node:sqlite";
 import { randomUUID } from "node:crypto";
+import { hubHostHeader } from "../runtimeIdentity.js";
 
 /**
  * 分镜逐镜生成：把分镜板每一行的「视频提示词 / 画面」送到本机 ComfyUI（经由既有 /api/generate 通道），
  * 并把任务 id、状态与产出回写到镜头行。
  *
  * 走 /api/generate 而不是直接碰 ComfyClient，是为了复用既有模型选择、提示词扩写、视频翻译、
- * 输出命名与轮询落盘逻辑；inject 时用 127.0.0.1:8765 的 host 绕过仅限本机工作台的访问校验。
+ * 输出命名与轮询落盘逻辑；inject 时伪造回环 Host 头绕过仅限本机工作台的访问校验——
+ * Host 必须跟实际监听端口一致（写死 8765 会让换过端口的实例 403）。
  */
-const INJECT_HEADERS = { host: "127.0.0.1:8765" };
+const injectHeaders = () => ({ host: hubHostHeader() });
 
 interface ShotRow {
   id: string;
@@ -210,7 +212,7 @@ export function registerStudioRender(app: FastifyInstance, db: DatabaseSync): vo
       const response = await app.inject({
         method: "POST",
         url: "/api/generate",
-        headers: INJECT_HEADERS,
+        headers: injectHeaders(),
         payload,
       });
       let parsed: { job?: { id?: string; status?: string; outputs?: unknown[] }; error?: string; detail?: string };
@@ -236,7 +238,7 @@ export function registerStudioRender(app: FastifyInstance, db: DatabaseSync): vo
       if (!shot) return reply.code(404).send({ error: "镜头不存在" });
       if (!shot.render_job_id) return { shotId: shot.id, status: "", outputs: [] };
 
-      const response = await app.inject({ method: "GET", url: `/api/jobs/${encodeURIComponent(shot.render_job_id)}`, headers: INJECT_HEADERS });
+      const response = await app.inject({ method: "GET", url: `/api/jobs/${encodeURIComponent(shot.render_job_id)}`, headers: injectHeaders() });
       if (response.statusCode === 404) {
         updateRender(shot.id, shot.render_job_id, "lost", []);
         return { shotId: shot.id, status: "lost", outputs: [] };
@@ -277,7 +279,7 @@ export function registerStudioRender(app: FastifyInstance, db: DatabaseSync): vo
           payload.prompt = withReferenceGrounding(String(payload.prompt ?? ""));
           if (payload.mode === "t2i") payload.mode = "i2i";
         }
-        const response = await app.inject({ method: "POST", url: "/api/generate", headers: INJECT_HEADERS, payload });
+        const response = await app.inject({ method: "POST", url: "/api/generate", headers: injectHeaders(), payload });
         try {
           const parsed = JSON.parse(response.body) as { job?: { id?: string; status?: string; outputs?: unknown[] }; error?: string };
           if (response.statusCode >= 400 || !parsed.job?.id) {

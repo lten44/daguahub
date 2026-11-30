@@ -79,6 +79,7 @@ import {
 import { MemoryManager } from "./memory.js";
 import { assertMiniMaxImageReady } from "./minimaxImage.js";
 import { registerLocalApiAccess } from "./localAccess.js";
+import { HUB_BOOT_ID, HUB_STARTED_AT, hubResolution } from "./runtimeIdentity.js";
 import { registerSecurityHeaders } from "./securityHeaders.js";
 import { JobStateStore, type JobRecord } from "./jobState.js";
 import { checkVideoDeliveryTools, finalizeVideoOutput } from "./videoDelivery.js";
@@ -93,10 +94,10 @@ import { RESOURCE_GROUPS, RESOURCE_ITEMS } from "./modelCatalog.js";
 const require = createRequire(import.meta.url);
 const { DatabaseSync } = require("node:sqlite") as typeof import("node:sqlite");
 
-const serverPort = Number(process.env.DAGUAHUB_PORT ?? DEFAULT_SERVER.port);
-if (![8765, 5173].includes(serverPort)) {
-  throw new Error("DAGUAHUB_PORT 仅支持本机生产端口 8765 或开发验收端口 5173。");
-}
+// 端口只在这里解析一次；其它模块统一 import runtimeIdentity.js 取同一个值。
+// 非法值会带上「实际值 + 来源」直接抛错，不再只给一句「只支持 8765 或 5173」。
+const portResolution = hubResolution();
+const serverPort = portResolution.port;
 const app = Fastify({ logger: { level: process.env.LOG_LEVEL ?? "info" } });
 const comfy = new ComfyClient(process.env.COMFY_URL);
 const jobs = new Map<string, JobRecord>();
@@ -706,12 +707,20 @@ app.get<{ Params: { id: string } }>(
 // 就绪探测专用：桌面端每 2 秒打一次 /api/health，这里必须**秒回**。
 // ComfyUI 没装/没起的机器上，system_stats 会一直等到超时——用 1200ms 探一次即可，
 // 超时一律当 comfy:false。真要看 ComfyUI 细节走 /api/system（那边允许长超时）。
+// bootId / pid / port 是给桌面端的身份证：端口被别的程序占用时，对方不会返回我们的 bootId，
+// 桌面端可以立刻判定「不是我的进程」，而不是空等 90 秒（GitHub issue #1）。
 app.get("/api/health", async () => {
+  const identity = {
+    bootId: HUB_BOOT_ID,
+    pid: process.pid,
+    port: serverPort,
+    startedAt: HUB_STARTED_AT,
+  };
   try {
     await comfy.getSystemStats(1200);
-    return { ok: true, comfy: true, version: 1, directorRevision: directorImageRevision, directorVideoRevision: directorVideoPromptRevision };
+    return { ok: true, comfy: true, version: 1, ...identity, directorRevision: directorImageRevision, directorVideoRevision: directorVideoPromptRevision };
   } catch {
-    return { ok: true, comfy: false, version: 1, directorRevision: directorImageRevision, directorVideoRevision: directorVideoPromptRevision };
+    return { ok: true, comfy: false, version: 1, ...identity, directorRevision: directorImageRevision, directorVideoRevision: directorVideoPromptRevision };
   }
 });
 
@@ -2246,5 +2255,20 @@ app.get("/api/models/h3", async () => {
   rows.sort((a, b) => a.sizeGB - b.sizeGB);
   return { models: rows, default: "minimax_h3_fl2va_pruned_w4a8_mixed.safetensors", defaultReference: "minimax_h3_ref2va_pruned_w4a8_mixed.safetensors" };
 });
-await app.listen({ host: DEFAULT_SERVER.host, port: serverPort });
+// 端口被占用时给出能自救的信息（点名的进程 + 换端口的办法），而不是让上层空等。
+// Windows 上 0.0.0.0:8765 与 127.0.0.1:8765 可以同时 bind 成功，所以这里能起来不代表
+// 回环请求会落到我们身上——桌面端还会用 /api/health 的 bootId 再确认一次。
+try {
+  await app.listen({ host: DEFAULT_SERVER.host, port: serverPort });
+} catch (error) {
+  const code = (error as NodeJS.ErrnoException | undefined)?.code;
+  if (code === "EADDRINUSE") {
+    app.log.error(
+      `端口 ${serverPort} 已被其它程序占用（端口来源：${portResolution.source}）。` +
+        `在命令行执行 netstat -ano | findstr :${serverPort} 查占用进程 PID，再 tasklist /FI "PID eq <pid>" 看是谁；` +
+        `关掉它，或用环境变量 DAGUAHUB_PORT 指定别的端口后重开。`,
+    );
+  }
+  throw error;
+}
 app.log.info(`DAGUA工作台 server http://${DEFAULT_SERVER.host}:${serverPort}`);

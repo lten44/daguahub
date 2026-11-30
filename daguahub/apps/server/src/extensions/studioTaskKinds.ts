@@ -1,8 +1,10 @@
 import type { FastifyInstance } from "fastify";
 import type { TaskKind } from "./studioTasks.js";
+import { hubHostHeader } from "../runtimeIdentity.js";
 
-/** inject 到本机路由时用回环 host，绕过「浏览器写操作必须带会话头」的校验。 */
-const LOCAL = { host: "127.0.0.1:8765" };
+/** inject 到本机路由时用回环 host，绕过「浏览器写操作必须带会话头」的校验。
+ *  host 必须跟随实际监听端口，写死 8765 会让换过端口的实例全部 403。 */
+const localHeaders = () => ({ host: hubHostHeader() });
 
 interface InjectResult {
   statusCode: number;
@@ -10,7 +12,7 @@ interface InjectResult {
 }
 
 async function call(app: FastifyInstance, method: "GET" | "POST" | "PATCH", url: string, payload?: unknown): Promise<InjectResult & { json: any }> {
-  const response = await app.inject({ method, url, headers: LOCAL, payload: payload as never });
+  const response = await app.inject({ method, url, headers: localHeaders(), payload: payload as never });
   let json: any = null;
   try {
     json = JSON.parse(response.body);

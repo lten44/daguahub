@@ -28,6 +28,7 @@ const fs = require("node:fs");
 const http = require("node:http");
 const net = require("node:net");
 const path = require("node:path");
+const crypto = require("node:crypto");
 
 // 目录布局的唯一事实来源：与服务端共用 apps/shared/path-layout.cjs（服务端经 src/paths.ts 派生）。
 // 两个进程过去各自拼 <根>/library/catalog、<根>/models/audio，改一处忘另一处就会出现
@@ -52,9 +53,13 @@ bootLog(`path-layout loaded`);
 const APP_ID = "com.dagua.workbench";
 const APP_TITLE = "DAGUA 工作台";
 const DEFAULT_PORT = Number(process.env.DAGUAHUB_PORT || 8765) || 8765;
+// 端口被别的程序占用时，往后最多再试这么多号（8765→8766→…），全部失败才报错。
+const PORT_SCAN_LIMIT = 30;
 const DEV_URL = process.env.DAGUAHUB_WEB_URL || "http://127.0.0.1:5173";
 const HEALTH_TIMEOUT_MS = 90000;
 const HEALTH_INTERVAL_MS = 600;
+// 连续这么多次探测到「端口上有东西但不是我们的 Hub」，就立刻失败，不再等满 90 秒。
+const PROBE_FATAL_ATTEMPTS = 3;
 const LOG_MAX_BYTES = 5 * 1024 * 1024;
 
 // 打包后的目录结构和仓库不一样：
@@ -261,17 +266,106 @@ function requestJson(url, { method = "GET", timeoutMs = 4000, body } = {}) {
 
 // 最近一次探测失败的原因：超时报错时写进日志，省得下一个人只能看到「没有就绪」。
 let lastProbeError = "";
+// 本次 spawn 期望的进程身份：/api/health 回显的 bootId 必须与它一致，才算「我们自己的 Hub」。
+let expectedBootId = "";
+// 实际使用的端口（可能不是 8765，被占用时会往后找）。
+let resolvedPort = 0;
 
+/**
+ * 探测 /api/health，返回 { health, kind }：
+ *   ok      自家 Hub 已就绪（bootId 匹配；服务端是旧版、不返回 bootId 时也按 ok 处理）
+ *   foreign 端口上有 HTTP 服务但不是自家 Hub（404 / 非 JSON / bootId 不匹配）→ 立刻判定冲突
+ *   down    连不上（还没起来）
+ *   unknown 其它异常（超时等）
+ * 这一层是修 GitHub issue #1 的关键：以前 404 只会被记进日志再重试 90 秒。
+ */
 async function probeHealth(baseUrl, timeoutMs = 1500) {
+  let res;
   try {
-    const res = await requestJson(`${baseUrl}/api/health`, { timeoutMs });
-    if (res.status === 200 && res.body && res.body.ok) return res.body;
-    lastProbeError = `HTTP ${res.status} ${String(res.text || "").slice(0, 200)}`;
-    return null;
+    res = await requestJson(`${baseUrl}/api/health`, { timeoutMs });
   } catch (error) {
     lastProbeError = (error && error.message) || String(error);
-    return null;
+    return { health: null, kind: "down" };
   }
+  if (res.status === 200 && res.body && res.body.ok) {
+    if (expectedBootId && res.body.bootId && res.body.bootId !== expectedBootId) {
+      lastProbeError = `端口上是另一个实例（bootId ${String(res.body.bootId).slice(0, 8)} ≠ 期望 ${expectedBootId.slice(0, 8)}）`;
+      return { health: null, kind: "foreign" };
+    }
+    return { health: res.body, kind: "ok" };
+  }
+  lastProbeError = `HTTP ${res.status} ${String(res.text || "").slice(0, 200)}`;
+  return { health: null, kind: res.status === 404 ? "foreign" : "unknown" };
+}
+
+/** 端口上有没有人在监听（TCP 能连上就算被占用）。 */
+function portBusy(port, timeoutMs = 700) {
+  return new Promise((resolve) => {
+    const socket = net.connect({ host: "127.0.0.1", port });
+    let settled = false;
+    const done = (busy) => {
+      if (settled) return;
+      settled = true;
+      socket.destroy();
+      resolve(busy);
+    };
+    socket.setTimeout(timeoutMs);
+    socket.once("connect", () => done(true));
+    socket.once("timeout", () => done(false));
+    socket.once("error", () => done(false));
+  });
+}
+
+/** 从 preferred 开始找一个空闲端口；找不到返回 0。 */
+async function pickPort(preferred) {
+  for (let offset = 0; offset < PORT_SCAN_LIMIT; offset += 1) {
+    const port = preferred + offset;
+    if (port > 65535) break;
+    if (!(await portBusy(port))) {
+      if (offset > 0) log("hub", `端口 ${preferred} 被占用，改用 ${port}`);
+      return port;
+    }
+    log("hub", `端口 ${port} 已被占用，试 ${port + 1}`);
+  }
+  return 0;
+}
+
+/** 尽力查出占端口的进程名（Windows：netstat -ano + tasklist），失败返回空串。 */
+function describePortHolder(port) {
+  if (process.platform !== "win32") return "";
+  try {
+    const out = spawnSync("netstat", ["-ano", "-p", "tcp"], { encoding: "utf8", windowsHide: true, timeout: 5000 });
+    const line = String(out.stdout || "")
+      .split(/\r?\n/)
+      .find((row) => new RegExp(`:${port}\\s`).test(row) && /LISTENING/i.test(row));
+    if (!line) return "";
+    const pid = line.trim().split(/\s+/).pop();
+    if (!pid) return "";
+    const task = spawnSync("tasklist", ["/FI", `PID eq ${pid}`, "/FO", "CSV", "/NH"], { encoding: "utf8", windowsHide: true, timeout: 5000 });
+    const name = String(task.stdout || "").split(",")[0].replace(/"/g, "").trim();
+    return name ? `${name}（pid ${pid}）` : `pid ${pid}`;
+  } catch {
+    return "";
+  }
+}
+
+/** 给用户看的端口冲突说明：谁占了、怎么关、怎么换端口。 */
+function portConflictMessage(port) {
+  const holder = describePortHolder(port);
+  const top = Math.min(port + PORT_SCAN_LIMIT - 1, 65535);
+  return [
+    `端口 ${port} 被其它程序占用了${holder ? `：${holder}` : ""}。`,
+    `常见原因是本机别的服务（数据库、代理、开发服务器）先占了这个号，跟 ${APP_TITLE} 本身无关。`,
+    "",
+    `办法一：关掉占用该端口的程序，再重新打开 ${APP_TITLE}。`,
+    `办法二：换个端口启动，在命令行执行：`,
+    `    set DAGUAHUB_PORT=8766`,
+    `    "DAGUA工作台.exe"`,
+    `（还会自动往后找空闲端口，走到这一步说明 ${port}–${top} 都被占用了。）`,
+    "",
+    `排查用：netstat -ano | findstr :${port}  →  tasklist /FI "PID eq <上面的PID>"`,
+    `端口来源：${process.env.DAGUAHUB_PORT ? "环境变量 DAGUAHUB_PORT" : "默认值 8765"}`,
+  ].join("\n");
 }
 
 function sleep(ms) {
@@ -531,6 +625,11 @@ function startHub(port) {
     throw new Error("找不到 node 可执行文件，装一个 Node 22+ 或设置 DAGUAHUB_NODE 指向 node.exe");
   }
   const env = { ...process.env, DAGUAHUB_PORT: String(port) };
+  // 给这次启动盖个身份戳：健康接口回显它，我们据此区分「自家 Hub」和「端口上别人的服务」。
+  // 没有这一步，撞上别的程序返回 200 就会被当成自己的 Hub（GitHub issue #1）。
+  const bootId = crypto.randomUUID();
+  expectedBootId = bootId;
+  env.DAGUAHUB_BOOT_ID = bootId;
   // 安装版把「数据根目录」写在安装目录的 data-root.txt 里：模型、成片、资产库、画布数据库
   // 都挂到同一个根下面，用户一眼能看出资产在哪儿，卸载也不动这些数据。
   // 必须走 resolveDataRoot()（含 GBK 解码与坏值回落）——直接 utf8 读会把 GBK 安装文件
@@ -646,32 +745,79 @@ function stopHub() {
   hubOwned = false;
 }
 
-async function ensureHub(port) {
-  const base = `http://127.0.0.1:${port}`;
-  const existing = await probeHealth(base);
-  if (existing) {
-    log("hub", `已有 Hub 在 ${base}（version=${existing.version}），直接复用`);
+async function ensureHub(preferredPort) {
+  // 1) 首选端口上如果已经跑着「我们自己的」Hub（比如上次异常退出没来得及收），直接复用。
+  //    expectedBootId 置空：复用别人起的实例时没法比对 bootId，只能以 /api/health 形状为准。
+  const preferredBase = `http://127.0.0.1:${preferredPort}`;
+  expectedBootId = "";
+  const existing = await probeHealth(preferredBase);
+  if (existing.kind === "ok" && existing.health) {
+    log("hub", `已有 Hub 在 ${preferredBase}（version=${existing.health.version}），直接复用`);
     hubOwned = false;
-    hubUrl = base;
-    return { base, owned: false, health: existing };
+    hubUrl = preferredBase;
+    resolvedPort = preferredPort;
+    return { base: preferredBase, owned: false, health: existing.health, port: preferredPort };
   }
-  startHub(port);
+
+  // 2) 首选端口被占就往后找空闲端口，而不是硬撞上去空等 90 秒（issue #1 的体验问题）。
+  const port = await pickPort(preferredPort);
+  if (!port) throw new Error(portConflictMessage(preferredPort));
+
+  const base = `http://127.0.0.1:${port}`;
+  startHub(port); // 内部生成 expectedBootId 并注入子进程
   const deadline = Date.now() + HEALTH_TIMEOUT_MS;
   let attempts = 0;
+  let foreign = 0;
   while (Date.now() < deadline) {
     attempts += 1;
-    const health = await probeHealth(base, 2000);
-    if (health) {
+    const probe = await probeHealth(base, 2000);
+    if (probe.kind === "ok" && probe.health) {
       hubUrl = base;
-      return { base, owned: true, health };
+      resolvedPort = port;
+      return { base, owned: true, health: probe.health, port };
     }
-    if (!hubChild) throw new Error("Hub 进程启动后立即退出，看日志里的 hub:err");
+    if (!hubChild) {
+      throw new Error(`Hub 进程启动后立即退出（端口 ${port}），详情看日志里的 hub:err：${logFile()}`);
+    }
+    // 端口上明确是别人的服务：再等也不会变好，连续几次就立刻报冲突，别拖满 90 秒。
+    if (probe.kind === "foreign" && ++foreign >= PROBE_FATAL_ATTEMPTS) {
+      throw new Error(portConflictMessage(port));
+    }
     await sleep(HEALTH_INTERVAL_MS);
   }
   log("hub", `就绪探测失败：${attempts} 次 / ${Math.round(HEALTH_TIMEOUT_MS / 1000)} 秒，最后一次 ${lastProbeError || "无响应"}`);
   throw new Error(
     `Hub 在 ${Math.round(HEALTH_TIMEOUT_MS / 1000)} 秒内没有就绪（最后一次：${lastProbeError || "无响应"}）`,
   );
+}
+
+/**
+ * 把实际端口写进 <数据根>/data/hub-port.json。
+ * 服务端、CLI、外部脚本都能从这里读到「这次到底跑在哪个端口」，不用再猜 8765。
+ */
+function writeHubPortFile(port, base) {
+  try {
+    const root = PACKAGED ? (resolveDataRoot() || PORTABLE_ROOT) : PORTABLE_ROOT;
+    const dir = path.join(root, "data");
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(
+      path.join(dir, "hub-port.json"),
+      JSON.stringify(
+        {
+          port,
+          url: base,
+          bootId: expectedBootId || null,
+          pid: hubChild ? hubChild.pid : null,
+          updatedAt: new Date().toISOString(),
+        },
+        null,
+        2,
+      ),
+      "utf8",
+    );
+  } catch (error) {
+    log("hub", `写 hub-port.json 失败：${(error && error.message) || error}`);
+  }
 }
 
 // ---------------------------------------------------------------- 窗口
@@ -684,10 +830,10 @@ const SPLASH_HTML = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-
   body { display:flex; align-items:center; justify-content:center; background:#141414; color:#dedede;
          font:14px/1.6 "Segoe UI","Microsoft YaHei",system-ui,sans-serif; }
   .box { text-align:center; }
-  .brand { font-size:20px; letter-spacing:.12em; color:#67e8f9; font-weight:600; }
+  .brand { font-size:20px; letter-spacing:.12em; color:#4f8cff; font-weight:600; }
   .tip { margin-top:10px; color:#8a8a8a; font-size:12px; }
   .bar { margin:18px auto 0; width:220px; height:3px; border-radius:2px; background:#2c2c2c; overflow:hidden; }
-  .bar i { display:block; width:40%; height:100%; background:#67e8f9; animation:run 1.1s ease-in-out infinite; }
+  .bar i { display:block; width:40%; height:100%; background:#4f8cff; animation:run 1.1s ease-in-out infinite; }
   @keyframes run { 0%{transform:translateX(-100%);} 100%{transform:translateX(250%);} }
 </style></head><body><div class="box">
   <div class="brand">DAGUA</div>
@@ -1163,7 +1309,11 @@ async function main() {
         showSplash();
         const result = await ensureHub(DEFAULT_PORT);
         hubUrl = result.base;
-        log("app", `Hub 就绪 ${hubUrl}（owned=${result.owned}）`);
+        // 端口可能不是 8765（被占用时会往后找）：把真实端口回写给子进程之外的代码和外部脚本。
+        process.env.DAGUAHUB_PORT = String(result.port);
+        process.env.DAGUAHUB_URL = result.base;
+        writeHubPortFile(result.port, result.base);
+        log("app", `Hub 就绪 ${hubUrl}（owned=${result.owned}，port=${result.port}）`);
         createMainWindow(hubUrl);
       }
       ensureTray();
@@ -1177,7 +1327,7 @@ async function main() {
         type: "error",
         title: `${APP_TITLE} 启动失败`,
         message: "本地服务没起来",
-        detail: `${message}\n\n日志：${logFile()}`,
+        detail: `${message}\n\n如果是端口被占用：关掉占用该端口的程序，或设环境变量 DAGUAHUB_PORT 换个端口后重新打开。\n日志：${logFile()}`,
         buttons: ["退出"],
       });
       quitting = true;

@@ -1,6 +1,19 @@
 import path from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 import { z } from "zod";
+import { DEV_HUB_PORT, hubPort } from "./runtimeIdentity.js";
+
+// 端口不能写死：换过端口的实例会把自己存的绝对地址判成外链而丢掉引用（GitHub issue #1 同类问题）。
+function isLocalAbsoluteUrl(value: string): boolean {
+  if (!/^https?:\/\/(127\.0\.0\.1|localhost):\d+\//i.test(value)) return false;
+  try {
+    const url = new URL(value);
+    const port = Number(url.port || (url.protocol === "https:" ? 443 : 80));
+    return port === hubPort() || port === DEV_HUB_PORT;
+  } catch {
+    return false;
+  }
+}
 
 export function assetKey(source: "generate" | "upload", relative: string): string {
   const normalized = path.posix.normalize(relative.replace(/\\/g, "/"));
@@ -12,7 +25,7 @@ function urlKey(value: string): string | undefined {
 }
 /** Resolve a persisted media URL to its store and relative path, keeping the original case for filesystem access. */
 export function urlLocation(value: string): { source: "generate" | "upload"; relativePath: string } | undefined {
-  if (!value.startsWith("/api/") && !/^https?:\/\/(127\.0\.0\.1|localhost):(?:8765|5173)\//.test(value)) return;
+  if (!value.startsWith("/api/") && !isLocalAbsoluteUrl(value)) return;
   let url: URL;
   try { url = new URL(value, "http://127.0.0.1"); } catch { return; }
   if (url.pathname === "/api/preview" && url.searchParams.get("type") === "output") {
