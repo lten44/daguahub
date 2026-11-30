@@ -1,0 +1,26 @@
+{
+  "characters": [
+    {
+      "id": "char-orange-cat",
+      "name": "橘猫",
+      "role": "主角",
+      "kind": "animal",
+      "appearance": "成年橘猫，短毛，尾巴末端有一小撮白，右耳有个小缺口",
+      "temperament": "好奇、动作轻、不怕镜头",
+      "referencePrompt": "一只短毛橘猫坐在窗台上，侧光，柔和自然光，背景是下雪的院子，写实摄影风格，16:9",
+      "consistency": ["毛色橘黄偏浅", "尾尖白毛", "右耳缺口"],
+      "views": ["正面", "侧面", "背面"]
+    },
+    {
+      "id": "char-owner",
+      "name": "女主人",
+      "role": "配角（只出现手与声音）",
+      "kind": "human",
+      "appearance": "二十多岁，居家毛衣，袖口挽起",
+      "temperament": "安静，语速慢",
+      "referencePrompt": "近景，一位穿米色毛衣的女性双手端着一杯热茶，室内暖光，背景虚化的雪窗，写实摄影，16:9",
+      "consistency": ["米色粗针毛衣", "左手腕细银戒"],
+      "views": ["正面", "手部特写"]
+    }
+  ]
+}

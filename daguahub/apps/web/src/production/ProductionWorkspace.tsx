@@ -10,29 +10,11 @@ import { DirectorWorkspace } from "../DirectorWorkspace";
 import { AssetHub } from "../assets/AssetHub";
 import { VoiceWorkspace } from "../voices/VoiceWorkspace";
 import { EditorWorkspace } from "../editor/EditorWorkspace";
+import { OPTIONAL_STEPS, PRODUCTION_STEPS, findStep, type ProductionStepKey } from "./steps";
 
-/** 一条动线：剧本 → 分集 → 分镜 → 导演台 → 资产定妆 → 配音 → 出片。 */
-type ProductionTab = "script" | "episodes" | "board" | "director" | "cast" | "voice" | "cut";
-
-const TABS: { id: ProductionTab; label: string; step: string }[] = [
-  { id: "script", label: "剧本", step: "①" },
-  { id: "episodes", label: "分集", step: "②" },
-  { id: "board", label: "分镜板", step: "③" },
-  { id: "director", label: "导演台", step: "④" },
-  { id: "cast", label: "资产定妆", step: "⑤" },
-  { id: "voice", label: "配音", step: "⑥" },
-  { id: "cut", label: "出片", step: "⑦" },
-];
-
-const HINTS: Record<ProductionTab, string> = {
-  script: "选题、大纲与剧本；27 个技能阶段都在这里，从哪一步开始都行。",
-  episodes: "把剧本拆成分集，一集一段，后续分镜按集生成。",
-  board: "分镜板按集排出镜头顺序，可拖拽调整与预览。",
-  director: "导演台做真正的分镜制作：项目与角色 → 分镜画面 → 视频与成片。",
-  cast: "人物卡、场景卡、道具卡一次定妆，全片复用，可一键补齐多视图。",
-  voice: "对白、旁白与配乐；参考音色可复用，试听后回导演台合成。",
-  cut: "时间线剪辑：裁剪、变速、转场、字幕与导出成片。",
-};
+/** 一条动线：剧本 → 分集 → 分镜 → 导演台 → 资产定妆 → 配音 → 出片。
+ *  分集与配音是可选环节，默认折进「更多」，需要时展开。 */
+type ProductionTab = ProductionStepKey;
 
 export function ProductionWorkspace({
   onClose, onOpenCanvas, onOpenExtensions, onOpenSkills, onSendToDirector,
@@ -50,21 +32,36 @@ export function ProductionWorkspace({
   onOpenResources: (tab?: string) => void;
 }) {
   const [tab, setTab] = useState<ProductionTab>("script");
-  const current = TABS.find(item => item.id === tab) ?? TABS[0];
+  const [showOptional, setShowOptional] = useState(false);
+  const current = findStep(tab);
+  // 可选环节默认藏起来；正在看的那一段若属于可选，也要显示出来，避免「选中了却看不到」。
+  const visibleSteps = PRODUCTION_STEPS.filter(step => step.required || showOptional || step.key === tab);
+  const hiddenOptional = OPTIONAL_STEPS.filter(step => step.key !== tab).length > 0;
 
   return <WorkspacePage
     title="制作台"
-    subtitle={`${current.step} ${current.label} · ${HINTS[tab]}`}
+    subtitle={`${current.step} ${current.label} · ${current.hint}`}
     onClose={onClose}
     className="production-page"
   >
     <Tabs value={tab} onValueChange={value => setTab(value as ProductionTab)}>
       <div className="pl-toolbar">
         <TabsList label="制作动线" className="pl-flow">
-          {TABS.map(item => <TabsTrigger key={item.id} value={item.id} className="pl-flow-step">
+          {visibleSteps.map(item => <TabsTrigger key={item.key} value={item.key} className="pl-flow-step">
             <span aria-hidden="true">{item.step}</span>{item.label}
+            {!item.required && <em className="pl-flow-optional">可选</em>}
           </TabsTrigger>)}
         </TabsList>
+        {hiddenOptional && !showOptional && (
+          <button type="button" className="pl-more" onClick={() => setShowOptional(true)}>
+            更多（{OPTIONAL_STEPS.map(step => step.label).join(" · ")}）
+          </button>
+        )}
+        {showOptional && (
+          <button type="button" className="pl-more" onClick={() => { setShowOptional(false); if (!current.required) setTab("script"); }}>
+            收起可选环节
+          </button>
+        )}
         <button type="button" className="pl-canvas-entry" onClick={onOpenCanvas}>打开自由画布</button>
       </div>
       <div className="pl-embed">

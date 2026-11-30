@@ -1,32 +1,31 @@
-import { ArrowRight, LayoutGrid, Sparkles } from "lucide-react";
+import { useState } from "react";
+import { ArrowRight, LayoutGrid, MessageSquare, Sparkles } from "lucide-react";
 import { WorkspacePage } from "../WorkspacePage";
+import { PRODUCTION_STEPS } from "../production/steps";
+import { OnboardingOverlay, isOnboarded } from "../onboarding/OnboardingOverlay";
 import "../styles/home.css";
 
 interface HomeWorkspaceProps {
   onClose: () => void;
-  onOpen: (panel: "production" | "canvas") => void;
+  onOpen: (panel: "production" | "canvas" | "agent") => void;
 }
 
-const FLOW: { step: string; label: string; detail: string }[] = [
-  { step: "①", label: "剧本", detail: "选题 · 大纲 · 剧本" },
-  { step: "②", label: "分集", detail: "拆集 · 定结构" },
-  { step: "③", label: "分镜板", detail: "排镜头 · 看顺序" },
-  { step: "④", label: "导演台", detail: "角色 · 分镜画面 · 视频" },
-  { step: "⑤", label: "资产定妆", detail: "人物 · 场景 · 道具" },
-  { step: "⑥", label: "配音", detail: "对白 · 旁白 · 配乐" },
-  { step: "⑦", label: "出片", detail: "时间线 · 字幕 · 导出" },
-];
-
 export function HomeWorkspace({ onClose, onOpen }: HomeWorkspaceProps) {
+  const [showGuide, setShowGuide] = useState(() => !isOnboarded());
+
   return (
     <WorkspacePage title="我的项目" subtitle="一条动线做完整部片子；只想做单张图或单个片段，进自由画布" onClose={onClose}>
+      {showGuide && <OnboardingOverlay onDone={() => setShowGuide(false)} />}
       <section className="home-hero">
         <div>
-          <h2>从剧本到成片，都在制作台里</h2>
-          <p>七个环节在同一个页面按顺序排开，随时可以跳到任意一步接着做。素材、配音与资产在这里共用，不用来回切换页面。</p>
+          <h2>先聊清楚要做什么，再动手</h2>
+          <p>没有头绪就从「先聊方案」开始：跟 AI 说个题材或想法，它帮你把剧本、分镜、资产和出片该准备什么列清楚。已经想好了就直接进制作台。</p>
         </div>
         <div className="home-hero-actions">
-          <button type="button" className="home-primary" onClick={() => onOpen("production")}>
+          <button type="button" className="home-primary" onClick={() => onOpen("agent")}>
+            <MessageSquare size={16} /> 先聊方案 <ArrowRight size={14} />
+          </button>
+          <button type="button" className="home-secondary" onClick={() => onOpen("production")}>
             <Sparkles size={16} /> 进入制作台 <ArrowRight size={14} />
           </button>
           <button type="button" className="home-secondary" onClick={() => onOpen("canvas")}>
@@ -35,15 +34,17 @@ export function HomeWorkspace({ onClose, onOpen }: HomeWorkspaceProps) {
         </div>
       </section>
       <ol className="home-flow" aria-label="创作动线">
-        {FLOW.map(item => (
-          <li key={item.step} className="home-flow-step">
+        {PRODUCTION_STEPS.map(item => (
+          <li key={item.key} className={`home-flow-step${item.required ? "" : " is-optional"}`}>
             <span className="home-flow-num" aria-hidden="true">{item.step}</span>
-            <strong>{item.label}</strong>
+            <strong>{item.label}{item.required ? null : <em className="home-flow-tag">可选</em>}</strong>
             <small>{item.detail}</small>
           </li>
         ))}
       </ol>
-      <p className="home-note">素材库、模型中心与设置都在左侧导航；找不到某个旧页面时，它已经并进制作台的对应环节。</p>
+      <p className="home-note">带「可选」的分集与配音不是每部片子都要，制作台里默认折进「更多」；素材库、模型中心与设置都在左侧导航。
+        <button type="button" className="home-replay" onClick={() => setShowGuide(true)}>看 3 分钟引导</button>
+      </p>
     </WorkspacePage>
   );
 }

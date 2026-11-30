@@ -265,3 +265,28 @@
   box-shadow: none;
   padding: 0;
 }
+
+.pl-flow-optional {
+  margin-left: var(--sp-1);
+  padding: 0 4px;
+  border-radius: var(--r-sm);
+  font-size: 11px;
+  font-style: normal;
+  color: var(--faint);
+  background: var(--soft-bg);
+}
+
+.pl-more {
+  padding: var(--sp-1) var(--sp-3);
+  border: 1px dashed var(--border);
+  border-radius: var(--r-md);
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.pl-more:hover {
+  border-color: var(--accent);
+  color: var(--text-strong);
+}

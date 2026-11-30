@@ -102,3 +102,30 @@
   font-size: 12px;
   color: var(--faint);
 }
+
+.home-flow-step.is-optional {
+  border-style: dashed;
+}
+
+.home-flow-tag {
+  margin-left: var(--sp-1);
+  font-size: 11px;
+  font-style: normal;
+  color: var(--faint);
+}
+
+.home-replay {
+  margin-left: var(--sp-3);
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--accent);
+  font-size: 12px;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.home-replay:hover {
+  color: var(--text-strong);
+}
