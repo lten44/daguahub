@@ -22,3 +22,22 @@ export function fetchDoctorReport(): Promise<DoctorReport> {
 export function fetchEngineStatus(): Promise<EngineStatus> {
   return json<EngineStatus>("/api/engine/status");
 }
+
+export interface PickFolderResult {
+  path: string | null;
+  error?: string;
+}
+
+/** 让本机弹一个系统目录选择框；用户取消返回 path: null。 */
+export async function pickFolder(input: { title?: string; initialDir?: string } = {}): Promise<PickFolderResult> {
+  const res = await apiFetch("/api/system/pick-folder", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  if (!res.ok) {
+    const text = await res.text().catch(() => "");
+    throw new Error(describeHttpError(res.status, text));
+  }
+  return (await res.json()) as PickFolderResult;
+}

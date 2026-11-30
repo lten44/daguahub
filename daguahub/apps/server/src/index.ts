@@ -4,10 +4,10 @@ import cors from "@fastify/cors";
 import fastifyStatic from "@fastify/static";
 import multipart from "@fastify/multipart";
 import { z } from "zod";
-import { execFileSync } from "node:child_process";
+import { execFile, execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import os from "node:os";
-import { createWriteStream, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { createWriteStream, existsSync, mkdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { readFile, readdir, rename, stat, statfs, unlink, writeFile } from "node:fs/promises";
 import {
   resolveDataLayout,
@@ -2262,7 +2262,8 @@ try {
   await app.listen({ host: DEFAULT_SERVER.host, port: serverPort });
 } catch (error) {
   const code = (error as NodeJS.ErrnoException | undefined)?.code;
-  if (code === "EADDRINUSE") {
+  // Windows 上端口被占用返回的是 EACCES 而不是 EADDRINUSE，两个都按「端口被占」处理。
+  if (code === "EADDRINUSE" || code === "EACCES") {
     app.log.error(
       `端口 ${serverPort} 已被其它程序占用（端口来源：${portResolution.source}）。` +
         `在命令行执行 netstat -ano | findstr :${serverPort} 查占用进程 PID，再 tasklist /FI "PID eq <pid>" 看是谁；` +
@@ -2272,3 +2273,56 @@ try {
   throw error;
 }
 app.log.info(`DAGUA工作台 server http://${DEFAULT_SERVER.host}:${serverPort}`);
+
+// 便携版（WebUI 直启）体验：在控制台显著位置打印地址，并在被要求时自动开浏览器。
+// 「双击 启动 DAGUA.cmd → 浏览器直接进界面」靠这一块；Electron 形态不走这条分支。
+const readyUrl = `http://127.0.0.1:${serverPort}`;
+console.log("");
+console.log("  ============================================");
+console.log(`   DAGUA 工作台已就绪：${readyUrl}`);
+console.log(`   数据目录：${process.env.DAGUAHUB_ROOT ?? process.cwd()}`);
+console.log("   关闭本窗口即停止服务（或在界面里正常退出）。");
+console.log("  ============================================");
+console.log("");
+// 便携版：把实际端口与 pid 落成 data/hub-port.json，「停止 DAGUA.cmd」据此精确杀进程。
+const hubPortFile = path.join(layout.data, "hub-port.json");
+try {
+  mkdirSync(layout.data, { recursive: true });
+  writeFileSync(
+    hubPortFile,
+    JSON.stringify({ port: serverPort, url: readyUrl, bootId: HUB_BOOT_ID, pid: process.pid, updatedAt: new Date().toISOString() }, null, 2) + "\n",
+    "utf8",
+  );
+  const cleanupPortFile = () => {
+    try {
+      const current = JSON.parse(readFileSync(hubPortFile, "utf8"));
+      if (current?.pid === process.pid) unlinkSync(hubPortFile);
+    } catch {
+      /* 文件已不在或不是本进程写的，忽略 */
+    }
+  };
+  process.once("exit", cleanupPortFile);
+  for (const signal of ["SIGINT", "SIGTERM"] as const) {
+    process.once(signal, () => {
+      cleanupPortFile();
+      process.exit(0);
+    });
+  }
+} catch (error) {
+  app.log.warn(`写入 ${hubPortFile} 失败（只影响「停止 DAGUA.cmd」，不影响使用）：${(error as Error)?.message}`);
+}
+if (process.env.DAGUAHUB_OPEN_BROWSER === "1") {
+  try {
+    if (process.platform === "win32") {
+      execFile("cmd", ["/c", "start", "", readyUrl], { windowsHide: true }, () => {});
+    } else if (process.platform === "darwin") {
+      execFile("open", [readyUrl], () => {});
+    } else {
+      execFile("xdg-open", [readyUrl], () => {});
+    }
+    app.log.info(`已请求打开浏览器：${readyUrl}`);
+  } catch (error) {
+    app.log.warn(`自动打开浏览器失败（不影响使用，手动访问 ${readyUrl}）：${(error as Error)?.message}`);
+  }
+}
+

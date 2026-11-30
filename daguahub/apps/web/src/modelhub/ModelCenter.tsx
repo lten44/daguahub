@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Cpu, Download, FolderSearch, Package, RefreshCw, RotateCcw, ShieldCheck, Trash2, X } from "lucide-react";
+import { Cpu, Download, FolderOpen, FolderSearch, Package, RefreshCw, RotateCcw, ShieldCheck, Trash2, X } from "lucide-react";
 import { WorkspacePage } from "../WorkspacePage";
 import {
   addModelRoot,
@@ -23,7 +23,7 @@ import {
   type ModelRoot,
 } from "../api/modelhub";
 import type { DoctorReport, EngineStatus } from "@daguahub/core";
-import { fetchDoctorReport, fetchEngineStatus } from "../api/system";
+import { fetchDoctorReport, fetchEngineStatus, pickFolder } from "../api/system";
 import "../styles/model-center.css";
 
 const STATUS_LABEL: Record<string, string> = {
@@ -156,6 +156,19 @@ export function ModelCenter({ onClose }: { onClose: () => void }) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
       setBusy(false);
+    }
+  };
+
+  // 弹系统目录选择框：浏览器拿不到绝对路径，所以由本机服务端弹窗，选完回填到输入框。
+  const browseRoot = async () => {
+    setError("");
+    setLocalNote("");
+    try {
+      const result = await pickFolder({ title: "选择模型目录", initialDir: rootPath.trim() || undefined });
+      if (result.error) setError(result.error);
+      else if (result.path) setRootPath(result.path);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
     }
   };
 
@@ -410,6 +423,9 @@ export function ModelCenter({ onClose }: { onClose: () => void }) {
             placeholder="例如 D:\\ComfyUI\\models"
             aria-label="模型目录路径"
           />
+          <button type="button" onClick={() => void browseRoot()} disabled={busy} aria-label="浏览本机文件夹">
+            <FolderOpen size={14} aria-hidden="true" /> 浏览…
+          </button>
           <button type="button" onClick={() => void addRoot()} disabled={busy || !rootPath.trim()} aria-label="登记该目录">
             登记目录
           </button>

@@ -48,6 +48,12 @@ export interface DoctorInputs {
 
 const MIN_DISK_GB = 20;
 
+/** child 是否在 parent 之下（用于判定「数据是否都落在便携根里」）。 */
+function isInside(parent: string, child: string): boolean {
+  const rel = path.relative(path.resolve(parent), path.resolve(child));
+  return rel === "" || (!rel.startsWith("..") && !path.isAbsolute(rel));
+}
+
 function check(id: string, label: string, status: DoctorCheck["status"], detail: string, fix?: string): DoctorCheck {
   const result: DoctorCheck = { id, label, status, detail };
   if (fix) result.fix = fix;
@@ -62,6 +68,19 @@ export function buildDoctorReport(source: DoctorSource, now = Date.now()): Docto
     source.writable
       ? check("root-writable", "数据目录可写", "ok", source.dataDir)
       : check("root-writable", "数据目录可写", "missing", `无法写入 ${source.dataDir}`, "换一个非系统盘目录，或给当前用户写权限"),
+  );
+
+  // 便携模式：数据目录是否整个落在程序根里（便携包删文件夹即卸载，数据不能漏到系统盘）。
+  checks.push(
+    isInside(source.root, source.dataDir) && isInside(source.root, source.modelsDir)
+      ? check("portable-mode", "便携模式", "ok", `数据都在程序目录内：${source.root}`)
+      : check(
+          "portable-mode",
+          "便携模式",
+          "warn",
+          `数据目录在程序目录之外（${source.dataDir}），删程序目录不会带走数据`,
+          "便携包请用「启动 DAGUA.cmd」启动，它会设置 DAGUAHUB_DATA/LIBRARY/MODELS 到程序目录内",
+        ),
   );
 
   checks.push(

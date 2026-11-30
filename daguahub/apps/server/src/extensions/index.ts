@@ -24,6 +24,7 @@ import { registerAssets } from "../assets/index.js";
 import { registerEditor } from "../editor/index.js";
 import { registerModelHubExtras } from "../modelhub/index.js";
 import { registerDoctor } from "../system/doctor.js";
+import { registerDialogs } from "../system/dialogs.js";
 import { ensurePortableFont } from "../system/fonts.js";
 import { registerEngine } from "../engine/index.js";
 import { registerAudioBackend } from "./audioBackend.js";
@@ -120,6 +121,8 @@ export function registerExtensions(app: FastifyInstance, db: DatabaseSync, optio
   });
   // FreeVideo 引擎：它不是独立推理服务，是带插件的 ComfyUI；这里只报状态，不抢起停。
   registerEngine(app, { engineRoot: resolveEngineDir(options.repoRoot), comfyUrl: options.comfyUrl ?? "http://127.0.0.1:8188" });
+  // 本机目录选择：模型目录这类路径只能由服务端弹系统对话框拿绝对路径（浏览器拿不到）。
+  registerDialogs(app);
   registerStudioProjects(app, db);
   registerStudioBoard(app, db);
   registerStudioRender(app, db);
